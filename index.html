@@ -367,5 +367,35 @@
   window.__slPaused = function () { return paused; };
 })();
 </script>
+
+<!-- ===== 静态版：隐藏结算界面左上角「主页/更多游戏」按钮（moreBtn） =====
+     该按钮由结算层 overLayer 动态创建，每次结算都会重建，故用轻量定时扫描持续隐藏。
+     只隐藏不删除节点，避免游戏内部对其引用报错。================================ -->
+<script type="text/javascript">
+(function () {
+  var hiddenCount = 0;
+  function scanAndHide(node) {
+    if (!node) return;
+    if (node.name === 'moreBtn') {
+      if (node.active) { node.active = false; hiddenCount++; }
+      return;
+    }
+    var cs = node.children || [];
+    for (var i = 0; i < cs.length; i++) scanAndHide(cs[i]);
+  }
+  function tick() {
+    try {
+      if (window.cc && cc.director) {
+        var scene = cc.director.getScene();
+        if (scene) scanAndHide(scene);
+      }
+    } catch (e) {}
+  }
+  setInterval(tick, 250);
+  // 自动化验证钩子
+  window.__slHiddenHomeCount = function () { return hiddenCount; };
+  window.__slHideHomeNow = function () { tick(); return hiddenCount; };
+})();
+</script>
 </body>
 </html>
