@@ -282,5 +282,90 @@
 
 
 </script>
+
+<!-- ===== 静态版：暂停按钮（DOM 层，不受 Cocos director 暂停影响） ===== -->
+<style>
+#slPauseBtn{
+  position:fixed;
+  top:calc(10px + env(safe-area-inset-top, 0px));
+  right:calc(10px + env(safe-area-inset-right, 0px));
+  z-index:10001;
+  min-width:66px; height:40px;
+  padding:0 14px;
+  border:none; border-radius:20px;
+  background:rgba(0,0,0,.46);
+  color:#fff; font-size:15px; font-weight:600;
+  line-height:40px; text-align:center;
+  display:none; align-items:center; justify-content:center;
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+  touch-action:manipulation;
+}
+#slPauseOverlay{
+  position:fixed; inset:0;
+  z-index:10000;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.46);
+  -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+}
+#slPauseOverlay .sl-card{ color:#fff; text-align:center; font-size:20px; line-height:1.7; }
+#slPauseOverlay .sl-card b{ display:block; font-size:28px; margin-bottom:6px; }
+#slPauseOverlay .sl-card span{ font-size:14px; opacity:.85; }
+</style>
+<div id="slPauseOverlay"><div class="sl-card"><b>已暂停</b><span>点击任意处或右上角按钮继续</span></div></div>
+<button id="slPauseBtn" type="button">&#9208; 暂停</button>
+<script type="text/javascript">
+(function () {
+  var btn = document.getElementById('slPauseBtn');
+  var overlay = document.getElementById('slPauseOverlay');
+  var paused = false;
+  var ready = false;
+
+  function showButton(){ btn.style.display = 'flex'; ready = true; }
+
+  // 等待 Cocos 就绪后，在游戏场景启动时显示按钮
+  var wait = setInterval(function () {
+    if (window.cc && cc.director && cc.Director) {
+      clearInterval(wait);
+      if (cc.director.getScene()) {
+        showButton();
+      } else {
+        cc.director.on(cc.Director.EVENT_AFTER_SCENE_LAUNCH, showButton);
+      }
+    }
+  }, 200);
+
+  function setPaused(v) {
+    if (!ready || !window.cc) return;
+    paused = v;
+    if (paused) {
+      cc.director.pause();
+      if (cc.audioEngine && cc.audioEngine.pauseAll) cc.audioEngine.pauseAll();
+      overlay.style.display = 'flex';
+      btn.innerHTML = '&#9654; 继续';
+    } else {
+      cc.director.resume();
+      if (cc.audioEngine && cc.audioEngine.resumeAll) cc.audioEngine.resumeAll();
+      overlay.style.display = 'none';
+      btn.innerHTML = '&#9208; 暂停';
+    }
+  }
+
+  function onTap(e) {
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    setPaused(!paused);
+  }
+  btn.addEventListener('touchstart', onTap, { passive: false });
+  btn.addEventListener('mousedown', onTap);
+  overlay.addEventListener('touchstart', onTap, { passive: false });
+  overlay.addEventListener('mousedown', onTap);
+
+  // 供自动化验证使用
+  window.__slPause = function () { setPaused(true); return paused; };
+  window.__slResume = function () { setPaused(false); return paused; };
+  window.__slPaused = function () { return paused; };
+})();
+</script>
 </body>
 </html>
