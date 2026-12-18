@@ -368,16 +368,27 @@
 })();
 </script>
 
-<!-- ===== 静态版：隐藏结算界面左上角「主页/更多游戏」按钮（moreBtn） =====
-     该按钮由结算层 overLayer 动态创建，每次结算都会重建，故用轻量定时扫描持续隐藏。
-     只隐藏不删除节点，避免游戏内部对其引用报错。================================ -->
+<!-- ===== 静态版：隐藏「主页 / 更多游戏」按钮 =====
+     实测共两处，均会跳转外站 moreGameUrl：
+       1) 失败结算层 overLayer/moreBtn（clickEnterOverLayer 动态实例化）
+       2) 召唤神龙成功层 mainBtn（CreatePanLong 动态实例化 mainBtnPre）
+     两个按钮都是运行时动态创建，故用轻量定时扫描持续隐藏。
+     只隐藏不删除节点，避免游戏内部对其引用报错；replay/leftBtn 等重玩按钮不受影响。
+     ================================================================ -->
 <script type="text/javascript">
 (function () {
   var hiddenCount = 0;
+  var hiddenBy = { moreBtn: 0, mainBtn: 0 };
+  var HOME_BTNS = { moreBtn: 1, mainBtn: 1 };
   function scanAndHide(node) {
     if (!node) return;
-    if (node.name === 'moreBtn') {
-      if (node.active) { node.active = false; hiddenCount++; }
+    var nm = node.name;
+    if (HOME_BTNS[nm]) {
+      if (node.active) {
+        node.active = false;
+        hiddenCount++;
+        if (Object.prototype.hasOwnProperty.call(hiddenBy, nm)) hiddenBy[nm]++;
+      }
       return;
     }
     var cs = node.children || [];
@@ -394,6 +405,7 @@
   setInterval(tick, 250);
   // 自动化验证钩子
   window.__slHiddenHomeCount = function () { return hiddenCount; };
+  window.__slHiddenHomeBy = function () { return JSON.parse(JSON.stringify(hiddenBy)); };
   window.__slHideHomeNow = function () { tick(); return hiddenCount; };
 })();
 </script>
